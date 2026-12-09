@@ -31,7 +31,7 @@ By contributing, you agree that your work is released under this repository's li
 
 ## Security
 
-Please don't open a public issue for a security problem. Email support@coldlabs.app with the details and how to reproduce it.
+Please don't open a public issue for a security problem. Report it privately: on this repository's **Security** tab, choose **Report a vulnerability**, and say how to reproduce it.
 
 ## Code of conduct
 
