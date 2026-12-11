@@ -7,12 +7,21 @@ from osgeo import gdal
 
 # Every GEM-15 cell sits on a 15 m grid in its UTM zone.
 PIXEL_M = 15
-TAGS = {
-    'SOURCE': 'GEM-15 (Google Research), '
-              'gs://climate-and-sustainability/gem-15',
-    'LICENSE': 'CC-BY-4.0',
-    'ATTRIBUTION': 'This dataset is produced by Google',
-}
+
+
+def tags(version):
+    """Attribution, and the version and vertical datum, so a file from one
+    version is never mistaken for one from another."""
+    return {
+        'SOURCE': 'GEM-15 v{} (Google Research), '
+                  'gs://climate-and-sustainability/{}'.format(
+                      version.name, version.folder),
+        'GEM15_VERSION': version.name,
+        'VERTICAL_DATUM': '{} (EPSG:{})'.format(
+            version.datum, version.datum_epsg),
+        'LICENSE': 'CC-BY-4.0',
+        'ATTRIBUTION': 'This dataset is produced by Google',
+    }
 
 
 class RasterError(Exception):
@@ -191,12 +200,12 @@ def _open(path, mode=gdal.GA_ReadOnly):
         return None
 
 
-def tag(path, description):
+def tag(path, description, version):
     """Write the attribution into the file, so it travels with the data."""
     ds = _open(path, gdal.GA_Update)
     if ds is None:
         return
-    ds.SetMetadata(TAGS)
+    ds.SetMetadata(tags(version))
     ds.GetRasterBand(1).SetDescription(description)
     ds = None
 

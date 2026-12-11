@@ -3,11 +3,13 @@ name=GEM-15 Elevation Downloader
 qgisMinimumVersion=3.38
 qgisMaximumVersion=4.99
 hasProcessingProvider=yes
-version=0.1.0
+version=0.2.0
 author=Pedro Branco
 email=support@coldlabs.app
 description=Download Google's GEM-15 15 m elevation (bare-earth DTM, surface DSM and height above ground) for the map view or a polygon layer.
 about=Downloads GEM-15, the experimental near-global elevation model from Google Research, for the current map extent or the polygons of a layer: DTM (bare earth), DSM (surface, including buildings and trees) and nDSM (DSM minus DTM, the height of what stands on the ground), at 15 m.
+
+    Reads GEM-15 v1.1 by default (new DTM, heights above the EGM2008 geoid) or v1.0 (heights above EGM96). Each output file records its version and vertical datum.
 
     Coverage: 60 S to 84 N, except Russia, China, Mongolia, Greenland and Antarctica. India is offset on purpose by Google. The DTM is less accurate under dense forest.
 
@@ -22,7 +24,10 @@ tracker=https://github.com/ColdLabs/qgis-gem15-elevation/issues
 category=Web
 icon=icon.svg
 tags=elevation,dem,dtm,dsm,ndsm,terrain,height,gem-15,google,download,processing,raster
-changelog=0.1.0
+changelog=0.2.0
+    - GEM-15 v1.1 by default (new DTM, EGM2008 heights); v1.0 (EGM96) still selectable
+    - Each output file records the GEM-15 version and vertical datum
+    0.1.0
     - First release: DTM, DSM and nDSM for the map extent or a polygon layer, at 15 m
     - Output in the UTM zone of the area or a CRS you choose; attribution written into each file
     - Elevation colours for DTM and DSM, height colours for nDSM

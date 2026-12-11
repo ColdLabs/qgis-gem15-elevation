@@ -9,10 +9,18 @@ import json
 import math
 from collections import namedtuple
 
-STAC_ROOT = (
-    'https://storage.googleapis.com/climate-and-sustainability/gem-15/stac/'
-    'gem-15'
-)
+BUCKET = 'https://storage.googleapis.com/climate-and-sustainability/'
+
+# Google's releases, oldest first. Append new ones at the end: the list
+# index is the algorithm's VERSION value, so saved models and qgis_process
+# calls keep the version they asked for. Each release has its own folder in
+# the bucket and its own vertical datum.
+Version = namedtuple('Version', 'name folder datum datum_epsg')
+VERSIONS = [
+    Version('1.0', 'gem-15', 'EGM96', 5773),
+    Version('1.1', 'gem-15_v1.1.0', 'EGM2008', 3855),
+]
+LATEST = VERSIONS[-1]
 # Google's coverage: 60 S to 84 N.
 SOUTH, NORTH = -60, 84
 
@@ -47,10 +55,9 @@ class Cell(namedtuple('Cell', 'lon lat')):
     def bounds(self):
         return (self.lon, self.lat, self.lon + 1, self.lat + 1)
 
-    @property
-    def item_url(self):
-        return '{}/{}/{}/{}.json'.format(
-            STAC_ROOT, self.group, self.id, self.id
+    def item_url(self, version=LATEST):
+        return '{}{}/stac/gem-15/{}/{}/{}.json'.format(
+            BUCKET, version.folder, self.group, self.id, self.id
         )
 
 

@@ -59,6 +59,7 @@ class DownloadElevation(QgsProcessingAlgorithm):
     PRODUCTS = 'PRODUCTS'
     CRS = 'CRS'
     MAX_AREA_KM2 = 'MAX_AREA_KM2'
+    VERSION = 'VERSION'
 
     def name(self):
         return 'download'
@@ -78,6 +79,11 @@ class DownloadElevation(QgsProcessingAlgorithm):
             'or the polygons of a layer: 15 m pixels, made from sub-metre '
             'optical stereo imagery acquired up to 2024. Google labels the '
             'dataset experimental.\n\n'
+            'Version: 1.1 (the default) has a new DTM that also uses radar '
+            '(Sentinel-1, NISAR) and GEDI lidar, and heights relative to the '
+            'EGM2008 geoid. 1.0 has heights relative to EGM96. The two '
+            'versions differ by metres in places, so do not mix files from '
+            'both. Each output file records its version.\n\n'
             'DTM: bare-earth elevation. DSM: surface elevation, including '
             'buildings and trees. nDSM: DSM minus DTM, the height of what '
             'stands on the ground.\n\n'
@@ -136,6 +142,15 @@ class DownloadElevation(QgsProcessingAlgorithm):
                 minValue=1,
             )
         )
+        self.addParameter(
+            QgsProcessingParameterEnum(
+                self.VERSION,
+                tr('GEM-15 version'),
+                [tr('{} (heights above {})').format(v.name, v.datum)
+                 for v in cells.VERSIONS],
+                defaultValue=len(cells.VERSIONS) - 1,
+            )
+        )
         for p in PRODUCTS:
             self.addParameter(
                 QgsProcessingParameterRasterDestination(
@@ -177,9 +192,9 @@ class DownloadElevation(QgsProcessingAlgorithm):
             raise QgsProcessingException(tr('The area layer has no polygons.'))
         return QgsGeometry.unaryUnion(parts), False
 
-    def _item(self, cell, feedback):
+    def _item(self, cell, version, feedback):
         """The cell's STAC item, or None where GEM-15 has no data."""
-        request = QNetworkRequest(QUrl(cell.item_url))
+        request = QNetworkRequest(QUrl(cell.item_url(version)))
         reply = QgsNetworkAccessManager.instance().blockingGet(
             request, feedback=feedback
         )
@@ -202,10 +217,10 @@ class DownloadElevation(QgsProcessingAlgorithm):
         except (cells.BadItem, UnicodeDecodeError) as e:
             raise QgsProcessingException(
                 tr('Unexpected answer from the GEM-15 catalogue at {}: {}')
-                .format(cell.item_url, e)
+                .format(cell.item_url(version), e)
             )
 
-    def _cells(self, area, feedback):
+    def _cells(self, area, version, feedback):
         """(cell, item) for each cell of the area that has data."""
         bbox = area.boundingBox()
         found = []
@@ -217,7 +232,7 @@ class DownloadElevation(QgsProcessingAlgorithm):
             outline = QgsGeometry.fromRect(QgsRectangle(*cell.bounds))
             if not outline.intersects(area):
                 continue
-            item = self._item(cell, feedback)
+            item = self._item(cell, version, feedback)
             if item is None:
                 feedback.pushInfo(tr('Cell {}: no data').format(cell.id))
             else:
@@ -287,8 +302,16 @@ class DownloadElevation(QgsProcessingAlgorithm):
                 ).format(km2, max_km2)
             )
 
+        version = cells.VERSIONS[
+            self.parameterAsEnum(parameters, self.VERSION, context)
+        ]
+        feedback.pushInfo(
+            tr('GEM-15 version {}, heights above {}').format(
+                version.name, version.datum
+            )
+        )
         try:
-            found = self._cells(area, feedback)
+            found = self._cells(area, version, feedback)
         except raster.Canceled:
             return {}
         if not found:
@@ -359,7 +382,7 @@ class DownloadElevation(QgsProcessingAlgorithm):
                 return {}
             except raster.RasterError as e:
                 raise QgsProcessingException(str(e))
-            raster.tag(path, by_key[key].description)
+            raster.tag(path, by_key[key].description, version)
             width, height = raster.size(path)
             feedback.pushInfo(
                 tr('{}: {} x {} pixels').format(

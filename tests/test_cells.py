@@ -27,8 +27,22 @@ def test_porto_is_in_one_cell():
     assert cells.cells_in_bbox(-8.62, 41.13, -8.58, 41.16) == [Cell(-9, 41)]
 
 
-def test_item_url_of_porto():
-    assert Cell(-9, 41).item_url == (
+def test_item_url_of_porto_defaults_to_the_latest_version():
+    assert cells.LATEST.name == '1.1'
+    assert Cell(-9, 41).item_url() == (
+        'https://storage.googleapis.com/climate-and-sustainability/'
+        'gem-15_v1.1.0/stac/gem-15/p40_m10/wm9s41/wm9s41.json'
+    )
+
+
+def test_version_indexes_stay_put():
+    # The index is the algorithm's VERSION value in saved models.
+    assert [v.name for v in cells.VERSIONS][:2] == ['1.0', '1.1']
+
+
+def test_item_url_of_porto_in_version_1_0():
+    v1 = [v for v in cells.VERSIONS if v.name == '1.0'][0]
+    assert Cell(-9, 41).item_url(v1) == (
         'https://storage.googleapis.com/climate-and-sustainability/gem-15/'
         'stac/gem-15/p40_m10/wm9s41/wm9s41.json'
     )
@@ -72,6 +86,18 @@ def test_parse_the_real_porto_item():
     base = (
         'https://storage.googleapis.com/climate-and-sustainability/gem-15/'
         'p40_m10/wm9s41/'
+    )
+    assert item == (
+        base + 'dsm/zall/mosaic.tif', base + 'dtm/zall/mosaic.tif', 32629
+    )
+
+
+def test_parse_the_real_porto_item_of_version_1_1():
+    with open(os.path.join(DATA, 'wm9s41-v1.1.json'), encoding='utf-8') as f:
+        item = cells.parse_item(f.read())
+    base = (
+        'https://storage.googleapis.com/climate-and-sustainability/'
+        'gem-15_v1.1.0/p40_m10/wm9s41/'
     )
     assert item == (
         base + 'dsm/zall/mosaic.tif', base + 'dtm/zall/mosaic.tif', 32629

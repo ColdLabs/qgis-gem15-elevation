@@ -2,13 +2,18 @@
 
 > **Unofficial.** This plugin is not made, endorsed or supported by Google. It reads the files Google publishes. Report problems with the plugin [here](https://github.com/ColdLabs/qgis-gem15-elevation/issues), not to Google.
 
-Downloads [GEM-15](https://developers.google.com/earth-engine/datasets/catalog/projects_climate-and-sustainability_assets_gem-15_v1), the near-global 15 m elevation model from Google Research, for the map view or the polygons of a layer. You get up to three GeoTIFFs:
+Downloads [GEM-15](https://developers.google.com/earth-engine/datasets/catalog/projects_climate-and-sustainability_assets_gem-15_v1_1), the near-global 15 m elevation model from Google Research, for the map view or the polygons of a layer. You get up to three GeoTIFFs:
 
 - **DTM**: bare-earth elevation.
 - **DSM**: surface elevation, including buildings, trees and bridges.
 - **nDSM**: DSM minus DTM, the height of what stands on the ground.
 
-Heights are in metres, relative to the EGM96 geoid. Google made GEM-15 from sub-metre optical stereo imagery acquired up to 2024, and labels it experimental.
+Heights are in metres. Google made GEM-15 from sub-metre optical stereo imagery acquired up to 2024, and labels it experimental. The plugin reads either version:
+
+- **1.1** (the default): a new DTM that also uses radar (Sentinel-1, NISAR) and GEDI lidar, and heights relative to the EGM2008 geoid.
+- **1.0**: heights relative to the EGM96 geoid. Google marks it as superseded.
+
+Don't mix files from the two versions, for example a v1.0 DSM with a v1.1 DTM. Around Porto they differ by metres, and not by the same amount everywhere: the DSM median is 1.6 m lower in v1.1 in central Porto and 0.7 m higher at the airport, 13 km north-west. The change of geoid is not the cause: on its own it would raise heights in Porto by about 6 cm. Each output file records its version and vertical datum in its metadata (`GEM15_VERSION`, `VERTICAL_DATUM`).
 
 ![Height above ground in Porto, Portugal, over OpenStreetMap](docs/screenshot-porto.png)
 
@@ -50,7 +55,7 @@ Every output file carries the attribution in its metadata (`ATTRIBUTION`, `LICEN
 
 ## How it fetches data
 
-Google publishes one Cloud-Optimized GeoTIFF per product and 1° cell, in that cell's UTM zone, on a 15 m grid, with a [STAC catalogue](https://storage.googleapis.com/climate-and-sustainability/gem-15/stac/catalog.json) next to them. The bucket is public: no account or key. The plugin:
+Google publishes one Cloud-Optimized GeoTIFF per product and 1° cell, in that cell's UTM zone, on a 15 m grid, with a STAC catalogue next to them: [v1.1](https://storage.googleapis.com/climate-and-sustainability/gem-15_v1.1.0/stac/catalog.json), [v1.0](https://storage.googleapis.com/climate-and-sustainability/gem-15/stac/catalog.json). The bucket is public: no account or key. The plugin:
 
 1. works out which 1° cells touch the area (`cells.py`). Cells are named after their south-west corner: `wm9s41` is longitude −9 to −8, latitude 41 to 42.
 2. reads each cell's STAC item for the file URLs. A cell with no item has no data, such as open sea.
